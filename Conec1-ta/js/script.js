@@ -289,10 +289,14 @@ async function initialize() {
 /* =========================================================
    NAVEGAÇÃO
 ========================================================= */
+// Itens do menu que só o administrador vê.
+// O usuário comum acompanha as próprias reservas em "Minhas reservas".
+const ADMIN_SECTIONS = ["criar-sala", "reservas"];
+
 function applyAdminMode() {
 
     document
-        .querySelectorAll('[data-section="criar-sala"]')
+        .querySelectorAll(ADMIN_SECTIONS.map(section => `[data-section="${section}"]`).join(", "))
         .forEach(element => {
             element.style.display = isAdmin ? "" : "none";
         });
@@ -339,7 +343,7 @@ function setupNavigation() {
 
 
 function navigateTo(section) {
-    if (section === "criar-sala" && !isAdmin) return;
+    if (ADMIN_SECTIONS.includes(section) && !isAdmin) return;
 
     $$(".page-section").forEach(page => {
 
