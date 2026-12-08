@@ -4006,3 +4006,112 @@ html[data-fonte="extra"] {
 }
 
 .toast-close:hover { opacity: 1; }
+
+/* =========================================================
+ TELA INICIAL (saudação, salas agora e minhas reservas)
+========================================================= */
+
+.home-header {
+
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 20px;
+
+  padding: 24px 28px;
+  margin-bottom: 25px;
+
+  border-radius: 18px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.home-header h2 {
+
+  font-size: clamp(24px, 3vw, 32px);
+  letter-spacing: -.03em;
+  margin: 4px 0 8px;
+}
+
+.home-header p {
+
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.home-header p strong {
+  color: var(--primary);
+}
+
+.home-actions {
+
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.home-stats {
+
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+}
+
+/* Cartões que só os administradores veem */
+body:not(.is-admin) .admin-only {
+  display: none;
+}
+
+.room-now {
+
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 15px;
+
+  padding: 12px 13px;
+  margin-bottom: 9px;
+
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--success);
+  border-radius: 10px;
+}
+
+.room-now.busy {
+
+  border-left-color: var(--danger);
+  opacity: .75;
+}
+
+.room-now-status {
+
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--success);
+}
+
+.room-now.busy .room-now-status {
+  color: var(--danger);
+}
+
+.room-now-book {
+
+  padding: 7px 14px;
+  font-size: 12px;
+}
+
+@media (max-width: 700px) {
+
+  .home-header {
+      padding: 20px;
+  }
+
+  .room-now {
+      grid-template-columns: 1fr auto;
+  }
+
+  .room-now-book {
+      grid-column: 1 / -1;
+  }
+
+}
