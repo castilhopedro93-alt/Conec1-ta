@@ -10,7 +10,8 @@
 -- segunda reserva.
 --
 -- Como funciona, antes de gravar cada reserva:
---   1. confere se o fim é depois do início;
+--   1. confere se o fim é depois do início e se o número de
+--      participantes cabe na capacidade da sala;
 --   2. trava a combinação sala + dia (pg_advisory_xact_lock): duas
 --      gravações para a mesma sala e dia esperam uma pela outra;
 --   3. procura outra reserva da mesma sala e dia que se sobreponha
@@ -25,9 +26,18 @@ language plpgsql
 security definer          -- enxerga as reservas de todos, mesmo com RLS
 set search_path = public
 as $$
+declare
+  capacidade_sala int;
 begin
   if new.start_time::time >= new.end_time::time then
     raise exception 'O horário de término precisa ser depois do início.';
+  end if;
+
+  -- Capacidade: participantes não podem passar da capacidade da sala
+  select capacity into capacidade_sala from public.rooms where id = new.room;
+  if capacidade_sala is not null and coalesce(new.participants, 0) > capacidade_sala then
+    raise exception 'A sala comporta até % pessoas.', capacidade_sala
+      using errcode = '23514';
   end if;
 
   perform pg_advisory_xact_lock(
