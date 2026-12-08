@@ -1402,6 +1402,8 @@ function migrateOldStorage() {
 
 function renderAll() {
 
+    refreshResourcePickers();
+
     renderMyReservations();
     renderHistory();
     renderReport();
@@ -2783,21 +2785,114 @@ function getRoomLabel(room) {
    RECURSOS DAS SALAS
 ========================================================= */
 
+// Lista de recursos: os fixos (RESOURCES) + os que alguém já
+// cadastrou em alguma sala, como "Ventilador". O recurso novo é
+// guardado na sala pelo próprio nome.
+function getAllResources() {
+
+    const extras = [];
+
+    rooms.forEach(room => {
+        (room.resources || []).forEach(id => {
+            const known = RESOURCES.some(item => item.id === id) ||
+                extras.some(item => item.id === id);
+            if (!known) extras.push({ id, label: id });
+        });
+    });
+
+    extras.sort((a, b) => a.label.localeCompare(b.label, "pt-BR"));
+
+    return [...RESOURCES, ...extras];
+
+}
+
+
+// Desenha as caixinhas de recursos, mantendo as que já estavam marcadas
+function renderResourceOptions(selector, newIds = []) {
+
+    const container = $(selector);
+
+    if (!container) return;
+
+    const checked = [...getCheckedResources(selector), ...newIds];
+
+    const all = getAllResources();
+
+    // Mantém também os recursos marcados que ainda não foram salvos em nenhuma sala
+    checked.forEach(id => {
+        if (!all.some(item => item.id === id)) all.push({ id, label: id });
+    });
+
+    container.innerHTML = all.map(resource => `
+        <label class="resource-option">
+            <input type="checkbox" value="${escapeHTML(resource.id)}">
+            <span>${escapeHTML(resource.label)}</span>
+        </label>
+    `).join("");
+
+    // Marca pela propriedade (e não pelo atributo), para o botão
+    // "Limpar" do formulário conseguir desmarcar
+    setCheckedResources(selector, checked);
+
+}
+
+
+function refreshResourcePickers() {
+
+    renderResourceOptions("#roomResources");
+    renderResourceOptions("#searchResources");
+
+}
+
+
 function setupResourcePickers() {
 
-    ["#roomResources", "#searchResources"].forEach(selector => {
+    refreshResourcePickers();
 
-        const container = $(selector);
+    const picker = $("#roomResources");
 
-        if (!container) return;
+    if (!picker || $("#newResourceName")) return;
 
-        container.innerHTML = RESOURCES.map(resource => `
-            <label class="resource-option">
-                <input type="checkbox" value="${resource.id}">
-                <span>${resource.label}</span>
-            </label>
-        `).join("");
 
+    // Campo para cadastrar um recurso que não está na lista
+    picker.insertAdjacentHTML("afterend", `
+        <div class="new-resource" style="display: flex; gap: 8px; margin-top: 10px;">
+            <input type="text" id="newResourceName" maxlength="30" placeholder="Outro recurso (ex.: Ventilador)" style="flex: 1;">
+            <button type="button" class="secondary-button" id="addResource">+ Adicionar</button>
+        </div>
+    `);
+
+
+    const addResource = () => {
+
+        const input = $("#newResourceName");
+
+        const name = input.value.trim().replace(/\s+/g, " ");
+
+        if (!name) return;
+
+
+        // Se já existe (com ou sem maiúsculas), só marca o que já existe
+        const existing = getAllResources().find(item =>
+            item.label.toLowerCase() === name.toLowerCase() ||
+            item.id.toLowerCase() === name.toLowerCase()
+        );
+
+        renderResourceOptions("#roomResources", [existing ? existing.id : name]);
+
+        input.value = "";
+        input.focus();
+
+    };
+
+
+    $("#addResource").addEventListener("click", addResource);
+
+    $("#newResourceName").addEventListener("keydown", event => {
+        if (event.key === "Enter") {
+            event.preventDefault();
+            addResource();
+        }
     });
 
 }
