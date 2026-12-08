@@ -277,8 +277,8 @@ async function initialize() {
     // (salas livres agora, próximas reservas, status)
     setInterval(() => {
         renderStats();
-        renderTodaySchedule();
-        renderRecentReservations();
+        renderRoomsNow();
+        renderMyUpcoming();
         renderRooms();
         renderMyReservations();
     }, 60 * 1000);
@@ -370,7 +370,7 @@ function navigateTo(section) {
 
 
     const titles = {
-        dashboard: "Dashboard",
+        dashboard: "Início",
         agenda: "Agenda",
         salas: "Salas",
         reservas: "Reservas",
@@ -384,7 +384,7 @@ function navigateTo(section) {
 
 
     $("#pageTitle").textContent =
-        titles[section] || "Dashboard";
+        titles[section] || "Início";
 
 
     if (section === "agenda") {
@@ -428,6 +428,8 @@ function navigateTo(section) {
 function setupModal() {
 
     $("#myNewReservation").addEventListener("click", () => openReservationModal());
+
+    $("#homeNewReservation").addEventListener("click", () => openReservationModal());
 
     $("#newReservationButton").addEventListener(
         "click",
@@ -1411,8 +1413,8 @@ function renderAll() {
     runSearch();
 
     renderStats();
-    renderTodaySchedule();
-    renderRecentReservations();
+    renderRoomsNow();
+    renderMyUpcoming();
     renderRooms();
     renderAgenda();
     renderReservationsTable();
@@ -1422,31 +1424,91 @@ function renderAll() {
 
 
 /* =========================================================
-   ESTATÍSTICAS
+   TELA INICIAL
 ========================================================= */
+
+function getMyUpcomingReservations() {
+
+    return reservations
+        .filter(item => isMine(item) && !isPast(item))
+        .sort((a, b) =>
+            `${a.date} ${a.startTime}`.localeCompare(`${b.date} ${b.startTime}`)
+        );
+
+}
+
+
+// "Hoje", "Amanhã" ou a data
+function getFriendlyDate(dateString) {
+
+    const today = getTodayString();
+
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+
+    if (dateString === today) return "Hoje";
+
+    if (dateString === toDateString(tomorrow)) return "Amanhã";
+
+    return formatDate(dateString);
+
+}
+
 
 function renderStats() {
 
     const today = getTodayString();
 
+    const user = getCurrentUser();
 
-    const todayReservations = reservations.filter(
-        item => item.date === today
-    );
+    const mine = getMyUpcomingReservations();
+
+    const todayReservations = reservations.filter(item => item.date === today);
 
 
-    // Salas ocupadas neste exato momento
+    // Saudação e próxima reserva
+    const firstName = user && user.nome ? user.nome.split(" ")[0] : "";
+
+    $("#homeGreeting").textContent = firstName ? `Olá, ${firstName}!` : "Olá!";
+
+    const next = mine[0];
+
+    if (!next) {
+
+        $("#homeNext").textContent = "Você não tem reservas agendadas.";
+
+    } else if (isHappeningNow(next)) {
+
+        $("#homeNext").innerHTML = `Você está com a <strong>${escapeHTML(next.roomName)}</strong> agora, até as ${next.endTime}.`;
+
+    } else {
+
+        $("#homeNext").innerHTML = `Sua próxima reserva: <strong>${escapeHTML(next.roomName)}</strong> · ${getFriendlyDate(next.date).toLowerCase()}, ${formatRange(next)}.`;
+
+    }
+
+
+    // Números
     const busyNow = new Set(
-        todayReservations
-            .filter(isHappeningNow)
-            .map(item => item.room)
+        todayReservations.filter(isHappeningNow).map(item => item.room)
     );
 
+    const now = getNowMinutes();
 
-    const available = rooms.length - busyNow.size;
+    const openNow = now >= DAY_START && now < DAY_END;
+
+    $("#availableRooms").textContent = openNow ? rooms.length - busyNow.size : "—";
+
+    $("#availableRoomsHint").textContent = openNow
+        ? `de ${rooms.length} salas`
+        : "Fora do horário (8h às 18h)";
+
+    $("#myTodayCount").textContent = reservations.filter(item => isMine(item) && item.date === today).length;
+
+    $("#myUpcomingCount").textContent = mine.length;
 
 
-    // Ocupação = horas reservadas hoje / horas disponíveis em todas as salas
+    // Só para administradores: ocupação de todas as salas hoje
     const totalMinutes = rooms.length * (DAY_END - DAY_START);
 
     const bookedMinutes = todayReservations.reduce(
@@ -1454,46 +1516,34 @@ function renderStats() {
         0
     );
 
-
-    const occupancy =
-        totalMinutes === 0
-            ? 0
-            : Math.round((bookedMinutes / totalMinutes) * 100);
-
-
-    $("#totalRooms").textContent = rooms.length;
-
-    $("#availableRooms").textContent = available;
-
-    $("#todayReservations").textContent = todayReservations.length;
+    const occupancy = totalMinutes === 0
+        ? 0
+        : Math.round((bookedMinutes / totalMinutes) * 100);
 
     $("#occupancy").textContent = `${occupancy}%`;
+
+    $("#todayReservations").textContent =
+        `${todayReservations.length} ${todayReservations.length === 1 ? "reserva" : "reservas"} no total`;
 
 }
 
 
-/* =========================================================
-   AGENDA DE HOJE
-========================================================= */
+// Cada sala: livre (até quando) ou ocupada (até quando), com botão para reservar
+function renderRoomsNow() {
 
-function renderTodaySchedule() {
-
-    const container = $("#todaySchedule");
+    const container = $("#roomsNow");
 
     const today = getTodayString();
 
-
-    const items = reservations
-        .filter(item => item.date === today)
-        .sort((a, b) => a.startTime.localeCompare(b.startTime));
+    const now = getNowMinutes();
 
 
-    if (!items.length) {
+    if (!rooms.length) {
 
         container.innerHTML = `
             <div class="empty-state">
                 <div class="empty-icon">${iconSVG("hoje")}</div>
-                <p>Nenhuma reserva para hoje.</p>
+                <p>Nenhuma sala cadastrada.</p>
             </div>
         `;
 
@@ -1502,63 +1552,102 @@ function renderTodaySchedule() {
     }
 
 
-    container.innerHTML = items.map(item => `
+    if (now >= DAY_END) {
 
-        <div class="schedule-item" data-id="${item.id}">
-
-            <div class="schedule-time">
-                ${item.startTime}
-                <small>até ${item.endTime}</small>
+        container.innerHTML = `
+            <div class="empty-state">
+                <div class="empty-icon">${iconSVG("hoje")}</div>
+                <p>As reservas de hoje já encerraram (8h às 18h). Veja a agenda para reservar outro dia.</p>
             </div>
+        `;
 
-            <div class="schedule-main">
-                <strong>${escapeHTML(item.roomName)}</strong>
-                <span>${escapeHTML(item.responsible)}</span>
+        return;
+
+    }
+
+
+    // Próximo horário disponível para começar uma reserva
+    const fromNow = Math.max(DAY_START, Math.ceil(now / STEP) * STEP);
+
+
+    const items = rooms.map(room => {
+
+        const todayItems = reservations
+            .filter(item => item.room === room.id && item.date === today)
+            .sort((a, b) => a.startTime.localeCompare(b.startTime));
+
+        const current = todayItems.find(isHappeningNow);
+
+        const nextStart = todayItems.find(item => toMinutes(item.startTime) >= now);
+
+        return { room, current, nextStart };
+
+    });
+
+
+    // Livres primeiro
+    items.sort((a, b) => Boolean(a.current) - Boolean(b.current));
+
+
+    container.innerHTML = items.map(({ room, current, nextStart }) => {
+
+        const capacity = room.capacity ? ` · até ${room.capacity} pessoas` : "";
+
+        if (current) {
+
+            return `
+                <div class="room-now busy">
+                    <div class="schedule-main">
+                        <strong>${escapeHTML(room.name)}</strong>
+                        <span>Nº ${room.number}${capacity}</span>
+                    </div>
+                    <span class="room-now-status">Ocupada até ${current.endTime}</span>
+                    <span></span>
+                </div>
+            `;
+
+        }
+
+        const until = nextStart ? `Livre até ${nextStart.startTime}` : "Livre o resto do dia";
+
+        return `
+            <div class="room-now">
+                <div class="schedule-main">
+                    <strong>${escapeHTML(room.name)}</strong>
+                    <span>Nº ${room.number}${capacity}</span>
+                </div>
+                <span class="room-now-status">${until}</span>
+                <button type="button" class="secondary-button room-now-book" data-room="${escapeHTML(room.id)}">Reservar</button>
             </div>
+        `;
 
-            <span class="schedule-status">
-                Reservado
-            </span>
-
-        </div>
-
-    `).join("");
+    }).join("");
 
 
-    container
-        .querySelectorAll(".schedule-item")
-        .forEach(element => {
+    container.querySelectorAll(".room-now-book").forEach(button => {
 
-            element.addEventListener("click", () =>
-                showReservationDetails(element.dataset.id)
-            );
+        button.addEventListener("click", () => {
+
+            const start = fromMinutes(fromNow);
+
+            openReservationModal({
+                room: button.dataset.room,
+                date: today,
+                startTime: fromNow < DAY_END ? start : undefined
+            });
 
         });
+
+    });
 
 }
 
 
-/* =========================================================
-   RECENTES
-========================================================= */
+function renderMyUpcoming() {
 
-function renderRecentReservations() {
+    const container = $("#myUpcoming");
 
-    const container = $("#recentReservations");
-
-
-    // Só as que ainda não terminaram, da mais próxima para a mais distante
-    const items = reservations
-        .filter(item => !isPast(item))
-        .sort((a, b) => {
-
-            const first = `${a.date} ${a.startTime}`;
-            const second = `${b.date} ${b.startTime}`;
-
-            return first.localeCompare(second);
-
-        })
-        .slice(0, 5);
+    const items = getMyUpcomingReservations().slice(0, 5);
 
 
     if (!items.length) {
@@ -1566,9 +1655,12 @@ function renderRecentReservations() {
         container.innerHTML = `
             <div class="empty-state">
                 <div class="empty-icon">${iconSVG("reservas")}</div>
-                <p>Nenhuma reserva agendada.</p>
+                <p>Você não tem reservas agendadas.</p>
+                <button type="button" class="primary-button" id="homeEmptyReserve" style="margin-top: 12px;">+ Fazer uma reserva</button>
             </div>
         `;
+
+        $("#homeEmptyReserve").addEventListener("click", () => openReservationModal());
 
         return;
 
@@ -1580,12 +1672,12 @@ function renderRecentReservations() {
         <div class="schedule-item" data-id="${item.id}">
 
             <div class="schedule-time">
-                ${formatDate(item.date)}
+                ${getFriendlyDate(item.date)}
             </div>
 
             <div class="schedule-main">
                 <strong>${escapeHTML(item.roomName)}</strong>
-                <span>${formatRange(item)} · ${escapeHTML(item.responsible)}</span>
+                <span>${formatRange(item)}${item.purpose ? " · " + escapeHTML(item.purpose) : ""}</span>
             </div>
 
             <span class="schedule-status">
@@ -1597,15 +1689,13 @@ function renderRecentReservations() {
     `).join("");
 
 
-    container
-        .querySelectorAll(".schedule-item")
-        .forEach(element => {
+    container.querySelectorAll(".schedule-item").forEach(element => {
 
-            element.addEventListener("click", () =>
-                showReservationDetails(element.dataset.id)
-            );
+        element.addEventListener("click", () =>
+            showReservationDetails(element.dataset.id)
+        );
 
-        });
+    });
 
 }
 
