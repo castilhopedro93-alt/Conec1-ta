@@ -88,7 +88,7 @@
                 data-section="dashboard"
             >
                 <span class="nav-icon">▦</span>
-                <span>Dashboard</span>
+                <span>Início</span>
             </button>
 
             <button
@@ -205,7 +205,7 @@
                 </span>
 
                 <h1 id="pageTitle">
-                    Dashboard
+                    Início
                 </h1>
 
             </div>
@@ -243,61 +243,57 @@
             id="dashboard"
         >
 
-            <div class="welcome">
+            <!-- CABEÇALHO: saudação, próxima reserva e atalhos -->
+
+            <div class="home-header">
 
                 <div>
 
                     <span class="eyebrow">
-                        VISÃO GERAL
+                        INÍCIO
                     </span>
 
-                    <h2>
-                        Controle suas salas
-                        <span class="gradient-text">com facilidade.</span>
+                    <h2 id="homeGreeting">
+                        Olá!
                     </h2>
 
-                    <p>
-                        Consulte a agenda, acompanhe a ocupação
-                        e faça novas reservas em poucos cliques.
+                    <p id="homeNext">
+                        Carregando suas reservas...
                     </p>
 
                 </div>
 
-                <div class="welcome-decoration">
-                    <div class="decoration-circle circle-one"></div>
-                    <div class="decoration-circle circle-two"></div>
-                    <div class="decoration-grid"></div>
+                <div class="home-actions">
+
+                    <button
+                        class="primary-button"
+                        id="homeNewReservation"
+                    >
+                        + Nova reserva
+                    </button>
+
+                    <button
+                        class="secondary-button"
+                        data-go="buscar-sala"
+                    >
+                        Buscar salas
+                    </button>
+
+                    <button
+                        class="secondary-button"
+                        data-go="agenda"
+                    >
+                        Ver agenda
+                    </button>
+
                 </div>
 
             </div>
 
 
-            <!-- STATS -->
+            <!-- NÚMEROS -->
 
-            <div class="stats-grid">
-
-                <article class="stat-card">
-
-                    <div class="stat-icon blue">
-                        ◉
-                    </div>
-
-                    <div class="stat-content">
-
-                        <span>Total de salas</span>
-
-                        <strong id="totalRooms">
-                            0
-                        </strong>
-
-                        <small>
-                            Salas cadastradas
-                        </small>
-
-                    </div>
-
-                </article>
-
+            <div class="stats-grid home-stats">
 
                 <article class="stat-card">
 
@@ -313,7 +309,7 @@
                             0
                         </strong>
 
-                        <small>
+                        <small id="availableRoomsHint">
                             Neste momento
                         </small>
 
@@ -324,20 +320,20 @@
 
                 <article class="stat-card">
 
-                    <div class="stat-icon purple">
+                    <div class="stat-icon blue">
                         ◷
                     </div>
 
                     <div class="stat-content">
 
-                        <span>Reservas hoje</span>
+                        <span>Suas reservas hoje</span>
 
-                        <strong id="todayReservations">
+                        <strong id="myTodayCount">
                             0
                         </strong>
 
                         <small>
-                            Agendamentos
+                            Feitas por você
                         </small>
 
                     </div>
@@ -347,20 +343,43 @@
 
                 <article class="stat-card">
 
+                    <div class="stat-icon purple">
+                        ★
+                    </div>
+
+                    <div class="stat-content">
+
+                        <span>Suas próximas reservas</span>
+
+                        <strong id="myUpcomingCount">
+                            0
+                        </strong>
+
+                        <small>
+                            A partir de agora
+                        </small>
+
+                    </div>
+
+                </article>
+
+
+                <article class="stat-card admin-only">
+
                     <div class="stat-icon orange">
                         %
                     </div>
 
                     <div class="stat-content">
 
-                        <span>Ocupação</span>
+                        <span>Ocupação hoje</span>
 
                         <strong id="occupancy">
                             0%
                         </strong>
 
-                        <small>
-                            Hoje
+                        <small id="todayReservations">
+                            0 reservas no total
                         </small>
 
                     </div>
@@ -370,7 +389,7 @@
             </div>
 
 
-            <!-- DASHBOARD CONTENT -->
+            <!-- SALAS AGORA E MINHAS PRÓXIMAS RESERVAS -->
 
             <div class="dashboard-grid">
 
@@ -380,10 +399,10 @@
 
                         <div>
                             <span class="eyebrow">
-                                HOJE
+                                AGORA
                             </span>
 
-                            <h3>Agenda do dia</h3>
+                            <h3>Salas agora</h3>
                         </div>
 
                         <button
@@ -395,7 +414,7 @@
 
                     </div>
 
-                    <div id="todaySchedule"></div>
+                    <div id="roomsNow"></div>
 
                 </div>
 
@@ -406,15 +425,22 @@
 
                         <div>
                             <span class="eyebrow">
-                                AGENDADAS
+                                SUAS RESERVAS
                             </span>
 
-                            <h3>Próximas reservas</h3>
+                            <h3>Minhas próximas reservas</h3>
                         </div>
+
+                        <button
+                            class="text-button"
+                            data-go="minhas-reservas"
+                        >
+                            Ver todas →
+                        </button>
 
                     </div>
 
-                    <div id="recentReservations"></div>
+                    <div id="myUpcoming"></div>
 
                 </div>
 
