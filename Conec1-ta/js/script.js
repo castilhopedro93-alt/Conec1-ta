@@ -2823,12 +2823,28 @@ function renderResourceOptions(selector, newIds = []) {
         if (!all.some(item => item.id === id)) all.push({ id, label: id });
     });
 
-    container.innerHTML = all.map(resource => `
+    // Na tela Criar Sala, os recursos personalizados ganham um "×" para excluir
+    const canRemove = selector === "#roomResources";
+
+    container.innerHTML = all.map(resource => {
+
+        const option = `
         <label class="resource-option">
             <input type="checkbox" value="${escapeHTML(resource.id)}">
             <span>${escapeHTML(resource.label)}</span>
-        </label>
-    `).join("");
+        </label>`;
+
+        const isCustom = !RESOURCES.some(item => item.id === resource.id);
+
+        if (!canRemove || !isCustom) return option;
+
+        return `
+        <span class="resource-item" style="display: inline-flex; align-items: center; gap: 2px;">
+            ${option}
+            <button type="button" class="resource-remove" data-resource="${escapeHTML(resource.id)}" title="Excluir recurso" aria-label="Excluir recurso ${escapeHTML(resource.label)}" style="border: none; background: transparent; color: var(--text-secondary); font-size: 16px; line-height: 1; padding: 2px 4px; cursor: pointer;">×</button>
+        </span>`;
+
+    }).join("");
 
     // Marca pela propriedade (e não pelo atributo), para o botão
     // "Limpar" do formulário conseguir desmarcar
@@ -2841,6 +2857,49 @@ function refreshResourcePickers() {
 
     renderResourceOptions("#roomResources");
     renderResourceOptions("#searchResources");
+
+}
+
+
+// Exclui um recurso personalizado de todas as salas que o usam
+async function removeCustomResource(id) {
+
+    if (!id || RESOURCES.some(item => item.id === id)) return;
+
+    const usedBy = rooms.filter(room => (room.resources || []).includes(id));
+
+    if (usedBy.length) {
+
+        const confirmed = await showConfirm({
+            title: "Excluir recurso?",
+            message: `O recurso <strong>${escapeHTML(id)}</strong> será removido de ${usedBy.length} sala(s): ${usedBy.map(room => escapeHTML(room.name)).join(", ")}.`,
+            confirmText: "Excluir recurso"
+        });
+
+        if (!confirmed) return;
+
+    }
+
+
+    // Desmarca nos formulários para ele não voltar para a lista
+    $$(`#roomResources input, #searchResources input`).forEach(input => {
+        if (input.value === id) input.checked = false;
+    });
+
+    if (!usedBy.length) {
+        refreshResourcePickers();
+        return;
+    }
+
+
+    usedBy.forEach(room => {
+        room.resources = room.resources.filter(item => item !== id);
+    });
+
+    saveRooms();
+    renderAll();
+
+    showToast(`Recurso "${id}" excluído.`);
 
 }
 
@@ -2887,6 +2946,13 @@ function setupResourcePickers() {
 
 
     $("#addResource").addEventListener("click", addResource);
+
+    picker.addEventListener("click", event => {
+        const button = event.target.closest(".resource-remove");
+        if (!button) return;
+        event.preventDefault();
+        removeCustomResource(button.dataset.resource);
+    });
 
     $("#newResourceName").addEventListener("keydown", event => {
         if (event.key === "Enter") {
