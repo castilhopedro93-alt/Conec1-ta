@@ -123,18 +123,25 @@ function reservationKey(row) {
 
 let syncQueue = Promise.resolve();
 
+// Devolve uma Promise que termina com true (gravou no banco) ou false (falhou).
+// Assim quem chamou pode esperar a confirmação antes de dizer "sucesso".
 function enqueueSync(task) {
 
-    syncQueue = syncQueue
+    const result = syncQueue
         .then(task)
+        .then(() => true)
         .catch(error => {
             console.error("Erro ao salvar no banco:", error);
             if (typeof showToast === "function") {
                 showToast("Não foi possível salvar no banco: " + (error.message || error), "error");
             }
+            return false;
         });
 
-    return syncQueue;
+    // A fila continua andando mesmo depois de uma falha
+    syncQueue = result;
+
+    return result;
 
 }
 
@@ -175,9 +182,9 @@ async function pushTable(table, list, toRow, keyFn, store) {
 
 function pushRooms() {
 
-    if (!dataReady) return;
+    if (!dataReady) return Promise.resolve(false);
 
-    enqueueSync(() => pushTable(
+    return enqueueSync(() => pushTable(
         "rooms", rooms, roomToRow, row => JSON.stringify(row), SYNC.rooms
     ));
 
@@ -186,9 +193,9 @@ function pushRooms() {
 
 function pushReservations() {
 
-    if (!dataReady) return;
+    if (!dataReady) return Promise.resolve(false);
 
-    enqueueSync(() => pushTable(
+    return enqueueSync(() => pushTable(
         "reservations", reservations, reservationToRow, reservationKey, SYNC.reservations
     ));
 
@@ -197,9 +204,9 @@ function pushReservations() {
 
 function pushHistory() {
 
-    if (!dataReady) return;
+    if (!dataReady) return Promise.resolve(false);
 
-    enqueueSync(async () => {
+    return enqueueSync(async () => {
 
         const fresh = historyList.filter(entry => !SYNC.history.has(entry.id));
 

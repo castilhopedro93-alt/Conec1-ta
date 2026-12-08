@@ -630,7 +630,7 @@ function closeReservationModal() {
    FORMULÁRIO
 ========================================================= */
 
-function handleReservationSubmit(event) {
+async function handleReservationSubmit(event) {
 
     event.preventDefault();
 
@@ -704,7 +704,14 @@ function handleReservationSubmit(event) {
 
             const changes = describeChanges(before, reservations[index]);
 
-            // Só registra se algo realmente mudou
+            // Só diz "sucesso" depois que o banco confirmar
+            const saved = await persistReservationChange(() => {
+                reservations[index] = before;
+            });
+
+            if (!saved) return;
+
+            // Histórico só é gravado se a reserva foi gravada
             if (changes.length) {
                 logHistory("editada", reservations[index], { changes });
             }
@@ -712,7 +719,6 @@ function handleReservationSubmit(event) {
         }
 
 
-        saveReservations();
         closeReservationModal();
         renderAll();
 
@@ -754,16 +760,26 @@ function handleReservationSubmit(event) {
     });
 
 
-    // Registra no histórico (uma linha por reserva ou por série semanal)
     const created = reservations.slice(-dates.length);
+    const createdIds = new Set(created.map(item => item.id));
 
+
+    // Só diz "sucesso" depois que o banco confirmar
+    const saved = await persistReservationChange(() => {
+        reservations = reservations.filter(item => !createdIds.has(item.id));
+    });
+
+    if (!saved) return;
+
+
+    // Registra no histórico (uma linha por reserva ou por série semanal),
+    // só depois que a reserva foi gravada no banco
     logHistory("criada", created[0], {
         count: dates.length,
         until: dates.length > 1 ? dates[dates.length - 1] : null
     });
 
 
-    saveReservations();
     closeReservationModal();
     renderAll();
 
@@ -773,6 +789,34 @@ function handleReservationSubmit(event) {
             ? `${dates.length} reservas criadas (${describeRepeatDays()}) até ${formatDate(dates[dates.length - 1])}.`
             : "Reserva criada com sucesso."
     );
+
+}
+
+
+// Envia as reservas ao banco e espera a resposta.
+// Se o banco recusar (ou estiver sem conexão), desfaz a mudança na tela
+// com a função "undo" e devolve false. O formulário continua aberto.
+async function persistReservationChange(undo) {
+
+    const button = $("#submitReservation");
+    if (button) button.disabled = true;
+
+    const saved = await saveReservations();
+
+    if (button) button.disabled = false;
+
+    if (!saved) {
+
+        undo();
+        renderAll();
+
+        if (!dataReady) {
+            showToast("Sem conexão com o banco. A reserva NÃO foi salva.", "error");
+        }
+
+    }
+
+    return saved;
 
 }
 
@@ -1279,8 +1323,9 @@ function setMinimumDate() {
    STORAGE
 ========================================================= */
 
+// Devolve true quando o banco confirmou a gravação
 function saveReservations() {
-    pushReservations();
+    return pushReservations();
 }
 
 
@@ -2257,27 +2302,45 @@ async function deleteReservation(id) {
     if (!answer) return;
 
 
+    const backup = [...reservations];
+
+
     if (answer === "alt") {
 
         const ids = new Set(series.map(item => item.id));
 
-        logHistory("cancelada", series[0], {
-            count: series.length,
-            until: series[series.length - 1].date
-        });
-
         reservations = reservations.filter(item => !ids.has(item.id));
 
     } else {
-
-        logHistory("cancelada", reservation);
 
         reservations = reservations.filter(item => item.id !== id);
 
     }
 
 
-    saveReservations();
+    // Só confirma o cancelamento depois que o banco responder
+    const saved = await persistReservationChange(() => {
+        reservations = backup;
+    });
+
+    if (!saved) return;
+
+
+    // Histórico só depois que o cancelamento foi gravado
+    if (answer === "alt") {
+
+        logHistory("cancelada", series[0], {
+            count: series.length,
+            until: series[series.length - 1].date
+        });
+
+    } else {
+
+        logHistory("cancelada", reservation);
+
+    }
+
+
     closeDetailsModal();
     renderAll();
 
