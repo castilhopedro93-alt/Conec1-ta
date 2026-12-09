@@ -271,6 +271,7 @@ async function initialize() {
     setupSettings();
     renderAll();
     if (typeof iniciarAvisos === "function") iniciarAvisos();
+    if (typeof iniciarCheckup === "function") iniciarCheckup();
 
 
     // Atualiza a cada minuto o que depende da hora atual
@@ -3854,6 +3855,7 @@ function renderHistory() {
                         ${r.purpose ? escapeHTML(r.purpose) + " · " : ""}Responsável: ${escapeHTML(r.responsible)}
                     </span>
                     ${changes}
+                    <button type="button" class="history-report" data-report-history="${escapeHTML(event.id)}" title="Denunciar um problema">⚑ Denunciar</button>
                 </div>
 
                 <span class="history-time">${time}</span>

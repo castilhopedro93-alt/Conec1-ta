@@ -123,25 +123,67 @@ function reservationKey(row) {
 
 let syncQueue = Promise.resolve();
 
-// Devolve uma Promise que termina com true (gravou no banco) ou false (falhou).
-// Assim quem chamou pode esperar a confirmação antes de dizer "sucesso".
+// Traduz o erro do banco para algo que a pessoa entende
+function mensagemDeErroDoBanco(error) {
+
+    const texto = (error && error.message) || String(error);
+
+    if (/row-level security/i.test(texto)) {
+        return "o banco recusou a gravação (permissão). Saia e entre de novo; se continuar, avise o administrador.";
+    }
+
+    return texto;
+
+}
+
 function enqueueSync(task) {
 
-    const result = syncQueue
+    syncQueue = syncQueue
         .then(task)
-        .then(() => true)
         .catch(error => {
             console.error("Erro ao salvar no banco:", error);
             if (typeof showToast === "function") {
-                showToast("Não foi possível salvar no banco: " + (error.message || error), "error");
+                showToast("Não foi possível salvar no banco: " + mensagemDeErroDoBanco(error), "error");
             }
-            return false;
         });
 
-    // A fila continua andando mesmo depois de uma falha
-    syncQueue = result;
+    return syncQueue;
 
-    return result;
+}
+
+
+// Confirma que existe login ativo no Supabase e devolve o usuário real.
+// O banco só aceita gravar quando a sessão é válida.
+async function garantirSessao() {
+
+    const { data } = await db.auth.getSession();
+
+    if (!data || !data.session) {
+        throw new Error("Sua sessão expirou. Saia e entre de novo.");
+    }
+
+    return data.session.user;
+
+}
+
+
+// Toda reserva NOVA precisa ter como dono o e-mail do login real.
+// (Se o dado salvo no navegador estiver vazio ou diferente, o banco recusa.)
+function carimbarDonoDasReservas(user) {
+
+    const email = (user.email || "").toLowerCase();
+    const nome = (user.user_metadata && user.user_metadata.nome) || email.split("@")[0];
+
+    reservations.forEach(item => {
+
+        if (SYNC.reservations.has(item.id)) return;
+
+        if ((item.ownerEmail || "").toLowerCase() !== email) {
+            item.ownerEmail = email;
+            item.ownerName = nome;
+        }
+
+    });
 
 }
 
@@ -182,9 +224,9 @@ async function pushTable(table, list, toRow, keyFn, store) {
 
 function pushRooms() {
 
-    if (!dataReady) return Promise.resolve(false);
+    if (!dataReady) return;
 
-    return enqueueSync(() => pushTable(
+    enqueueSync(() => pushTable(
         "rooms", rooms, roomToRow, row => JSON.stringify(row), SYNC.rooms
     ));
 
@@ -193,20 +235,28 @@ function pushRooms() {
 
 function pushReservations() {
 
-    if (!dataReady) return Promise.resolve(false);
+    if (!dataReady) return;
 
-    return enqueueSync(() => pushTable(
-        "reservations", reservations, reservationToRow, reservationKey, SYNC.reservations
-    ));
+    enqueueSync(async () => {
+
+        const user = await garantirSessao();
+
+        carimbarDonoDasReservas(user);
+
+        await pushTable(
+            "reservations", reservations, reservationToRow, reservationKey, SYNC.reservations
+        );
+
+    });
 
 }
 
 
 function pushHistory() {
 
-    if (!dataReady) return Promise.resolve(false);
+    if (!dataReady) return;
 
-    return enqueueSync(async () => {
+    enqueueSync(async () => {
 
         const fresh = historyList.filter(entry => !SYNC.history.has(entry.id));
 

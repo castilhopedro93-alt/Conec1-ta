@@ -1,0 +1,411 @@
+/* =========================================================
+   CHECK-UP DAS SALAS + DENÚNCIAS
+   Usa as mesmas cores do site (funciona no modo escuro também).
+========================================================= */
+
+body.checkup-aberto {
+  overflow: hidden;
+}
+
+.checkup-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 900;                     /* abaixo dos avisos (toast = 1000) */
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 20px;
+  overflow-y: auto;
+
+  background: rgba(15, 23, 42, .66);
+  backdrop-filter: blur(4px);
+}
+
+/* A denúncia abre por cima do check-up */
+.denuncia-overlay {
+  z-index: 920;
+}
+
+.checkup-card {
+  width: min(560px, 100%);
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+
+  padding: 28px;
+
+  background: var(--surface);
+  color: var(--text);
+
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+}
+
+.checkup-card h2 {
+  margin: 10px 0 6px;
+  font-size: 22px;
+}
+
+.checkup-sub {
+  margin: 0 0 20px;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.checkup-badge {
+  display: inline-block;
+  padding: 5px 12px;
+
+  border-radius: 999px;
+
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .02em;
+
+  background: var(--primary-light);
+  color: var(--primary);
+}
+
+.checkup-badge.fim {
+  background: var(--warning-light);
+  color: #b45309;
+}
+
+.checkup-badge.denuncia {
+  background: var(--danger-light);
+  color: var(--danger);
+}
+
+
+/* ---------- Perguntas ---------- */
+
+.checkup-field {
+  margin-bottom: 18px;
+}
+
+.checkup-question {
+  display: block;
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.checkup-question small {
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.checkup-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.checkup-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+
+  padding: 10px 14px;
+
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+
+  font-size: 14px;
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.checkup-choice:hover {
+  border-color: var(--primary);
+}
+
+.checkup-choice input[type="radio"] {
+  accent-color: var(--primary);
+  margin: 0;
+}
+
+.checkup-choice:has(input[type="radio"]:checked) {
+  border-color: var(--primary);
+  background: var(--primary-light);
+}
+
+.checkup-choice.ok:has(input:checked) {
+  border-color: var(--success);
+  background: var(--success-light);
+  color: #047857;
+}
+
+.checkup-choice.problem:has(input:checked) {
+  border-color: var(--danger);
+  background: var(--danger-light);
+  color: #b91c1c;
+}
+
+.checkup-number {
+  width: 64px;
+  padding: 6px 8px;
+
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+
+  font: inherit;
+  text-align: center;
+}
+
+.checkup-number:focus {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+
+.checkup-card textarea {
+  width: 100%;
+  padding: 10px 12px;
+
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  color: var(--text);
+
+  font: inherit;
+  font-size: 14px;
+  resize: vertical;
+  box-sizing: border-box;
+}
+
+.checkup-card textarea:focus {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+
+.checkup-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px;
+
+  margin-top: 6px;
+}
+
+.checkup-actions .primary-button:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.checkup-hint {
+  margin: 12px 0 0;
+  color: var(--text-muted);
+  font-size: 12px;
+  text-align: right;
+}
+
+
+/* ---------- Caixa de denúncia ---------- */
+
+.denuncia-sobre {
+  display: grid;
+  gap: 2px;
+
+  margin-bottom: 16px;
+  padding: 10px 14px;
+
+  border-left: 4px solid var(--danger);
+  border-radius: 8px;
+  background: var(--surface-2);
+
+  font-size: 13px;
+}
+
+.denuncia-sobre span {
+  color: var(--text-secondary);
+}
+
+
+/* ---------- Botão "Denunciar" no histórico ---------- */
+
+.history-report {
+  margin-top: 6px;
+  padding: 3px 10px;
+
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.history-report:hover {
+  border-color: var(--danger);
+  color: var(--danger);
+  background: var(--danger-light);
+}
+
+
+/* ---------- Sino dos administradores ---------- */
+
+.bell-button {
+  position: relative;
+}
+
+.bell-badge {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+
+  border-radius: 999px;
+  background: var(--danger);
+  color: #fff;
+
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+
+.bell-badge[hidden] {
+  display: none;
+}
+
+
+/* ---------- Painel de denúncias ---------- */
+
+.denuncias-card {
+  width: min(640px, 100%);
+}
+
+.denuncias-topo {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.denuncias-abas {
+  display: flex;
+  gap: 8px;
+  margin: 14px 0;
+}
+
+.denuncias-aba {
+  padding: 8px 14px;
+
+  border: 1.5px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text-secondary);
+
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.denuncias-aba.ativa {
+  border-color: var(--primary);
+  background: var(--primary-light);
+  color: var(--primary);
+}
+
+.denuncias-vazio {
+  padding: 30px 10px;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.denuncia-item {
+  display: grid;
+  gap: 8px;
+
+  margin-bottom: 12px;
+  padding: 14px 16px;
+
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+}
+
+.denuncia-item header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.denuncia-item h4 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.denuncia-msg {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.denuncia-item small {
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.denuncia-item .secondary-button {
+  justify-self: start;
+}
+
+.denuncia-tag {
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.denuncia-tag.checkup {
+  background: var(--warning-light);
+  color: #b45309;
+}
+
+.denuncia-tag.historico {
+  background: var(--primary-light);
+  color: var(--primary);
+}
+
+.denuncia-quando {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.denuncia-resolvida {
+  color: var(--success) !important;
+}
+
+
+@media (max-width: 560px) {
+
+  .checkup-card {
+    padding: 20px;
+  }
+
+  .checkup-actions {
+    flex-direction: column-reverse;
+  }
+
+  .checkup-actions button {
+    width: 100%;
+  }
+
+}
