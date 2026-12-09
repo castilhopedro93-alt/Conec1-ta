@@ -155,10 +155,10 @@ function checkupsPendentes() {
 
         if (Number.isNaN(inicio) || Number.isNaN(fim)) return;
 
-        // Início: de 5 min antes até o fim da reserva
+        // Início: de 5 min antes até a reserva começar (depois disso, pula)
         if (
             agora >= inicio - CHECKUP_ANTES &&
-            agora < fim &&
+            agora < inicio &&
             !checkupsFeitos[chaveDoCheckup(item, "inicio")]
         ) {
             lista.push({ item, tipo: "inicio", quando: inicio });

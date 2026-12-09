@@ -1070,7 +1070,11 @@ function checkConflict() {
 
     $("#conflictMessage").classList.toggle("active", Boolean(message));
 
-    $("#submitReservation").disabled = Boolean(message);
+    // O botão continua clicável: ao clicar, o motivo aparece num aviso na tela
+    $("#submitReservation").disabled = false;
+
+    // Garante que a pessoa veja o motivo, mesmo com a janela rolada
+    if (message) $("#conflictMessage").scrollIntoView({ block: "nearest" });
 
 }
 
